@@ -21,6 +21,7 @@ If you have any question about the paper or the code, feel free to raise an issu
 - [News](#News)
 - [Overview](#Overview)
 - [Environment installation](#Environment-installation)
+  - [TPU Training (Optional)](#tpu-training-optional)
 - [Prepare the SaProt model](#Prepare-the-SaProt-model)
   - [Model checkpoints](#Model-checkpoints)
   - [New experimental results](#New-experimental-results)
@@ -63,8 +64,31 @@ conda activate SaProt
 ```
 ### Install packages
 ```
-bash environment.sh  
+bash environment.sh
 ```
+
+### TPU Training (Optional)
+
+SaProt now supports training on Google Cloud TPUs for faster and more cost-effective training! 🚀
+
+**Quick Start:**
+```bash
+# Install TPU dependencies
+pip install -r requirements-tpu.txt
+
+# Test TPU setup
+python scripts/test_tpu.py
+
+# Train on TPU
+python scripts/training.py -c config/Thermostability/saprot_tpu.yaml
+```
+
+**Benefits:**
+- 2-4x speedup over equivalent GPU clusters
+- Native bfloat16 support for better stability
+- Cost-effective for large-scale training
+
+For detailed instructions, see [TPU Training Guide](docs/TPU_TRAINING.md).
 
 ## Prepare the SaProt model
 We provide two ways to use SaProt, including through huggingface class and  through the same way in [esm github](https://github.com/facebookresearch/esm). Users can choose either one to use. 

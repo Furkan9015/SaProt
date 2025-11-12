@@ -1,0 +1,103 @@
+setting:
+  seed: 20000812
+  os_environ:
+    WANDB_API_KEY: ~
+    WANDB_RUN_ID: ~
+#   TPU-specific environment variables
+#   TPU_NAME: Set by GCP environment
+#   PJRT_DEVICE: tpu (for PyTorch/XLA 2.0+)
+#   TPU_NUM_DEVICES: Number of TPU cores (e.g., 8 for v4-8)
+  wandb_config:
+    project: pretraining_tpu
+    name: SaProt_650M_AF2_TPU
+
+model:
+#  Which model to use
+  model_py_path: saprot/saprot_lm_model
+  kwargs:
+#  Arguments to initialize the specific class
+    config_path: weights/PLMs/SaProt_650M_AF2
+    load_pretrained: True
+
+#  Arguments to initialize the basic class AbstractModel
+  lr_scheduler_kwargs:
+    last_epoch: -1
+    init_lr: 0
+    max_lr: 4.0e-4
+    final_lr: 4.0e-5
+    warmup_steps: 2000
+    start_decay_after_n_steps: 150000
+    end_decay_after_n_steps: 1500000
+#  Whether to use this scheduler or not
+    on_use: True
+
+  optimizer_kwargs:
+    betas: [0.9, 0.98]
+    weight_decay: 0.01
+
+  save_path: weights/Pretrain/SaProt_650M_AF2_TPU.pt
+  load_prev_scheduler: false
+  save_weights_only: false
+
+
+dataset:
+#  Arguments to initialize the basic class LMDBDataset
+  dataset_py_path: saprot/saprot_foldseek_dataset
+  dataloader_kwargs:
+    # Increased batch size for TPU - TPUs work best with larger batches
+    batch_size: 32
+    # Reduce num_workers for TPU - XLA handles parallelism differently
+    num_workers: 4
+
+  train_lmdb: LMDB/AF2_Uniref50/foldseek/train
+  valid_lmdb: LMDB/AF2_Uniref50/foldseek/valid
+  test_lmdb: LMDB/AF2_Uniref50/foldseek/valid
+#  Arguments to initialize the specific class
+  kwargs:
+    tokenizer: weights/PLMs/SaProt_650M_AF2
+    max_length: 1024
+    mask_ratio: 0.15
+
+
+# Arguments to initialize PyTorch Lightning Trainer for TPU
+Trainer:
+#  max_epochs: 100
+  max_steps: 1000000
+  min_steps: 1000000
+  log_every_n_steps: 1
+
+  # TPU configuration
+  accelerator: tpu
+  # Number of TPU cores to use (8 for TPU v4-8/v5-8)
+  devices: 8
+  # Gradient accumulation (can be reduced due to larger batch size on TPU)
+  accumulate_grad_batches: 1
+  # Number of TPU nodes (1 for single TPU pod)
+  num_nodes: 1
+
+  # Strategy configuration for TPU
+  strategy:
+    # XLA doesn't use find_unused_parameters the same way as DDP
+    # This will be filtered out in load_strategy for TPU
+    find_unused_parameters: False
+
+  logger: False
+  enable_checkpointing: false
+  num_sanity_val_steps: 0
+  val_check_interval: 100
+
+  # TPU precision settings
+  # TPUs natively support bfloat16 which is better than fp16
+  # Options: 32 (fp32), 16 (fp16), 'bf16' (bfloat16 - recommended for TPU)
+  # Note: Use 32 for initial testing, then switch to 'bf16' for production
+  precision: 32
+
+  limit_val_batches: 1.0
+  limit_test_batches: 1.0
+
+  # TPU-specific settings
+  # XLA compilation can make first iteration slow - be patient
+  # TPUs work best with:
+  # - Large batch sizes (32-128+)
+  # - Static shapes (avoid dynamic sequence lengths if possible)
+  # - Fewer small operations (XLA optimizes graph-level)

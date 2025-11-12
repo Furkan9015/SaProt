@@ -1,0 +1,12 @@
+# TPU Training Dependencies
+# Install these in addition to requirements.txt for TPU support
+# Usage: pip install -r requirements.txt -r requirements-tpu.txt
+
+# PyTorch XLA for TPU support
+torch-xla[tpu]>=2.5.0
+
+# Torchax - PyTorch to JAX bridge for TPU
+torchax>=0.0.4
+
+# Additional dependencies for TPU training
+cloud-tpu-client>=0.10
